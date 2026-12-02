@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目图鉴"
+  short_description: "建立、查阅和同步项目文档，整理已确认的需求、决策与经验，核对过期内容"
+  default_prompt: "使用 $repo-atlas 同步当前项目文档，沿用已有入口，只记录源码事实和已确认结论；尚无文档时建立必要页面与索引。"
