@@ -20,15 +20,16 @@ under the target user's home directory ($HOME by default).
 Options:
   -n, --dry-run       Preview changes without writing or deleting anything
       --only <list>   Comma-separated agents to sync:
-                      pi,claude,codex,antigravity (default: all)
+                      pi,pi-meme,claude,codex,antigravity (default: all)
       --home <dir>    Target home directory (default: $HOME)
   -h, --help          Show this help
 
 Target paths (relative to <home>):
-  pi           <home>/.pi/agent/AGENTS.md       & <home>/.pi/agent/skills
-  claude       <home>/.claude/CLAUDE.md         & <home>/.claude/skills
-  codex        <home>/.codex/AGENTS.md          & <home>/.codex/skills
-  antigravity  <home>/.gemini/config/AGENTS.md  & <home>/.gemini/config/skills
+  pi           <home>/.pi/agent/AGENTS.md              & <home>/.pi/agent/skills
+  pi-meme      <home>/.pi-meme/config/agent/AGENTS.md  & <home>/.pi-meme/resources/skills
+  claude       <home>/.claude/CLAUDE.md                & <home>/.claude/skills
+  codex        <home>/.codex/AGENTS.md                 & <home>/.codex/skills
+  antigravity  <home>/.gemini/config/AGENTS.md         & <home>/.gemini/config/skills
 EOF
 }
 
@@ -39,7 +40,7 @@ die() {
 
 is_valid_agent() {
   case "$1" in
-    pi|claude|codex|antigravity) return 0 ;;
+    pi|pi-meme|claude|codex|antigravity) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -47,6 +48,7 @@ is_valid_agent() {
 rules_relpath_for() {
   case "$1" in
     pi) printf '.pi/agent/AGENTS.md' ;;
+    pi-meme) printf '.pi-meme/config/agent/AGENTS.md' ;;
     claude) printf '.claude/CLAUDE.md' ;;
     codex) printf '.codex/AGENTS.md' ;;
     antigravity) printf '.gemini/config/AGENTS.md' ;;
@@ -57,6 +59,7 @@ rules_relpath_for() {
 skills_relpath_for() {
   case "$1" in
     pi) printf '.pi/agent/skills' ;;
+    pi-meme) printf '.pi-meme/resources/skills' ;;
     claude) printf '.claude/skills' ;;
     codex) printf '.codex/skills' ;;
     antigravity) printf '.gemini/config/skills' ;;
@@ -119,7 +122,7 @@ if [ "$ONLY_SET" -eq 1 ]; then
   for raw_item in $ONLY_RAW; do
     item="$(printf '%s' "$raw_item" | tr -d '[:space:]')"
     [ -n "$item" ] || die "Invalid empty agent entry in --only: $ONLY_RAW"
-    is_valid_agent "$item" || die "Unknown agent '$item' (allowed: pi, claude, codex, antigravity)"
+    is_valid_agent "$item" || die "Unknown agent '$item' (allowed: pi, pi-meme, claude, codex, antigravity)"
     already=0
     if [ "${#AGENTS[@]}" -gt 0 ]; then
       for existing in "${AGENTS[@]}"; do
@@ -136,7 +139,7 @@ if [ "$ONLY_SET" -eq 1 ]; then
   IFS="$OLD_IFS"
   [ "${#AGENTS[@]}" -gt 0 ] || die "--only requires at least one valid agent"
 else
-  AGENTS=(pi claude codex antigravity)
+  AGENTS=(pi pi-meme claude codex antigravity)
 fi
 
 [ "${#AGENTS[@]}" -gt 0 ] || die "No agents selected"

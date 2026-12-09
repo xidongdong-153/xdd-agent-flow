@@ -1,45 +1,43 @@
 ---
 name: ketchup
-description: 仅在用户明确点名 ketchup，或明确要求“同步一下进展/汇总待我决定的事”时使用。以极简大白话只读汇总自上次用户发言以来的真实状态与待拍板事项，不改代码、不启服务、不执行写操作。
+description: "Catch the user up on what changed in this chat since their last message, in plain words and small visuals. List every item waiting on them with what they need to decide it from the reply alone. Use for /ketchup."
+disable-model-invocation: true
 ---
 
-# 极简进度追赶（Ketchup）
+# Ketchup
 
-假定用户只记得自己上一条消息，或刚从并行会话切回。你的目标是用最短的话让他只看这一条回复就能掌握现状并拍板。
+Catch the user up on what changed in this chat since the last message they wrote before `/ketchup`, and help them understand each change, not only where it stands. Then lay out every call waiting on them so they can make it from your reply alone. Notifications and subagent results are not their messages. Assume the user remembers their last message and nothing after it.
 
-## 1. 硬边界（全程只读）
+Use [`/bro`](../bro/SKILL.md)'s voice, not its task: plain words, short sentences, no jargon, like one person catching up another. Say what changed for the user, not how you did it. Say "the tests pass", not "CI is green". Leave out hashes, file paths, commands, build numbers, and test counts unless the user needs one to act. Call each PR, branch, or agent by a name the user would know, not by a label you invented. If a fact needs context to make sense, give the context or leave the fact out.
 
-- **零写入、零副作用**：不修改任何文件，不启动服务或后台任务，不执行提交、推送或对外发送消息。
-- **只报已核实事实**：汇总本轮对话工作、子代理/后台任务回报，以及只读查看当前分支、变更、PR 或检查的实际状态。
-- **不知为不知**：无法从当前上下文或只读命令核实的事实一律写“未知”，绝不脑补或粉饰结果。
+## Gather what changed
 
-## 2. 事实压缩规则
+Keep this turn read-only. Make visuals only from what you already have: do not change code, start an app or a job, or post anything. Collect your own work since that message, reports from subagents, and messages from anyone else in this chat. Check the current state of each PR, CI run, or agent this chat touched. Check each number you will show against the facts it comes from, and say so when you correct one.
 
-- **省略噪音**：不贴 commit hash、长文件路径、完整命令参数或构建号；用结果说话（如“本地检查已跑通”“待合并”而不是贴一串 ID）。
-- **按决策分配篇幅**：已经完成且无分歧的事一句话带过；真正需要用户拍板的事项才展开讲清利弊。
+An action item is a call or step only the user can take, such as a product choice, an approval, an irreversible action, or access you lack. Include any still waiting on the user, even one raised before their last message. Work you can still do yourself is not an action item. Never make up a call to fill the reply. A step the user did not ask for and the work does not need is not an action item, unless it is irreversible and waiting on the user: give it one line and no visual.
 
-## 3. 输出结构
+One call can cover many items, such as each PR in a set awaiting merge. For each item, collect its link, what it changes for users, the evidence behind your pick, its risk, and your pick. Write "unknown" for a fact the call needs that you do not know. Leave out a link you do not have.
 
-严格按以下三段组织（无待决事项时第三段可一句话收口）：
+## Write the reply
 
-### 一、现状摘要（不超过 100 字）
-- 用大白话说明自用户上次发言后做完了什么、卡在哪里、当前整体处于什么状态。
+Spend words on the calls, not on the story. Keep what happened under 100 words, not counting pictures, and shorter when less happened. Leave out work that changed nothing for the user. Give each item about 30 words. The reply grows with the number of items: two items need well under 150 words in all, not counting pictures, and thirty need far more. Never cut items or shrink them to stay under a word count: no count in place of a list, and no link in place of an item. A link can add depth, but the reply alone must be enough to decide.
 
-### 二、可选极简结构图（仅文字说不清并行/依赖时）
-- 仅在多条并行线或状态跳转用纯文字容易混时画一张小图；
-- 最多 6 个节点，每个节点不超过 8 个词；
-- **禁止**把普通状态列表或待办清单画成图。
+Open with one short sentence that names what waits on the user, or says nothing does. The action items give the detail. If nothing happened and nothing waits on the user, say so and stop.
 
-### 三、等你拍板
-每个待决事项控制在 30–50 字，按条写清四要素：
-1. **要定什么**：明确对象与可选方案（如有对应文件、PR 或链接直接附上）。
-2. **对你的影响**：选不同方案后各自会改变什么结果。
-3. **我的推荐与依据**：直接给推荐选项及一句话理由。
-4. **主要风险**：采纳推荐方案最需要注意的边界或代价。
+Then show what happened, pictures first. Embed inline the screenshots and videos the work produced, then any diagram that explains a change. Then sum up in one short bullet per thing the user asked for: what came of it, and whether it is done, still running, failed, or not checked. Write each line the way you would say it out loud: "Search was slow from a missing index", not "Search review: done" or "Slow search: missing index". Name any bug found and fixed on the way. Each line must stay true when read alone. Never mark something done that still waits on the user, and leave out anything the action items say. Under the summary, give at most three short lines that change what the user knows or must do. Then name in one line any work left that you can do yourself.
 
-若当前没有任何需要用户决定的事项，只写：`当前无待拍板事项`，并给出一句建议的下一步动作。
+Then list the action items. Ask the call the user owns, such as merge, approve, or pick, and give your pick. A step you would take first goes in your pick. So does anything that must happen first, and anything that cannot be undone. Give the number or link of each PR, issue, or agent a call is about, also in a call between options.
 
-## 风格要求
+Fit the shape to the call. A call about one item is one bullet: the call, your pick, what it changes for users, the evidence behind your pick, and its risk, with the item named once. When items share a call, write the call and your pick once, then give each item its own bullet, riskiest first: its link and name, what it changes for users, the evidence behind your pick, and its risk. Name an item's pick only where it differs from the call's. Give each item's risk even when it is low, such as "Low risk: only the colors change." Say what waiting costs only when it is more than a delay, such as a deadline or lost data.
 
-- 像团队里靠谱同事口头同步一样朴素直白，不用黑话和 AI 套话；
-- 一句话只说一件事，不堆修辞，不强行凑三点。
+For a call between options, give every option the work weighed, each with what it gets the user and what it costs, and the current state when there is one. Those costs are the call's risk, so add no separate risk line. When the screenshots above show the options, write each option's gain and cost under its screenshot.
+
+## Visuals
+
+A visual is a picture: a screenshot, a video, a Mermaid diagram, a chart or diagram from `/visualize`, or a generated image. A Markdown table is not a visual, even with before and after columns.
+
+When something is easier to grasp as a picture than as sentences, draw it: how a design or system works, a PR stack or dependency chain with each PR's state, a before and after of a fix, or options side by side. Never draw a status list, a list of action items, or boxes with nothing connecting them. Never give a fact twice, in text or across visuals.
+
+Keep each visual small enough to read at a glance: at most six boxes, with at most eight words in each. Write labels as plain words a person would say, not tags like "Tests: pass". A fact that needs a sentence belongs in the text, or nowhere.
+
+Embed screenshots and videos inline when the change is visible, not only as links. If a visible change has none, mark its summary line "No screenshot yet," and say there what changed on screen. Draw diagrams and charts from facts you have: a Mermaid diagram for how things connect and a `/visualize` chart for numbers. Never invent a number, and never draw or generate a picture of a screen you did not capture. Link only artifacts that exist.
