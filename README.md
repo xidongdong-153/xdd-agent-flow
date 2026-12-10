@@ -29,7 +29,7 @@
 
 ## 仓库技能清单
 
-当前 [skills/](skills/) 共维护 **18** 个全局技能，按使用场景分组如下（其中来自 `cursor/plugins` 且涉及项目级技能目录的技能，已将硬编码的 `.cursor/skills` 统一调整为通用的 `.agents/skills`）：
+当前 [skills/](skills/) 共维护 **19** 个全局技能，按使用场景分组如下（其中来自 `cursor/plugins` 且涉及项目级技能目录的技能，已将硬编码的 `.cursor/skills` 统一调整为通用的 `.agents/skills`）：
 
 ### 验证基建与 CLI 操控
 
@@ -58,6 +58,7 @@
 | [ketchup](skills/ketchup/SKILL.md) | 用大白话和小图示汇总自上次发言以来的对话进展，并列出所有待用户拍板事项。 | `cursor/plugins` (`pstack`) |
 | [repo-atlas](skills/repo-atlas/SKILL.md) | 建立、查阅与同步项目内文档，整理已确认的需求、决策和维护经验，检查过期内容与失效引用。 | 自维护 |
 | [archify-pr](skills/archify-pr/SKILL.md) | 将分支改动或 PR/MR 转化为架构图、流程图、时序图、ERD 或生命周期图解，辅助评审。 | Archify PR |
+| [excalidraw-draw](skills/excalidraw-draw/SKILL.md) | 使用本地 `@excalidraw/cli` 绘制手绘风格架构图、思维导图与学习讲解图，自动布局、支持中文小赖手写体并执行 `check` 自检闭环。 | 自维护 |
 | [herdr](skills/herdr/SKILL.md) | 在 `HERDR_ENV=1` 环境下通过 `herdr` CLI 检视与操控终端多路复用器的工作区、标签页与窗格。 | Herdr |
 
 ### 前端与鉴权技术栈
@@ -92,6 +93,7 @@ cd "$HOME/xdd-agent-flow"
 同步只覆盖规则和技能，下面这些工具各自安装，只在对应 Agent 或技能用到时才需要：
 
 - **Herdr**：终端多路复用器，`herdr` 技能要求 `HERDR_ENV=1`，相关操作从 Herdr 的终端会话进入。
+- **Excalidraw CLI**：`excalidraw-draw` 技能依赖官方 `@excalidraw/cli`（需 Node.js 22+ 与本机 Chrome/Edge/Chromium/Firefox），用 `npm install -g @excalidraw/cli` 安装，免账号离线可用。
 - **Antigravity 附加组件**：Chrome DevTools 插件用 `agy plugin install chrome-devtools-plugin@antigravity-plugins-official` 安装，常用机是 `1.10.1`，可用 `agy plugin list` 查看；Ego 完成首次设置后运行 `ego-browser skill`，并在 Antigravity 自定义页确认技能已出现（[Ego lite 下载](https://lite.ego.app/)）；Magpie MCP 在 Antigravity 的 MCP 设置中配置 `magpie-mcp`，地址和 `Authorization` 凭据从你有权限访问的配置来源获取。需要 Magpie 时再调用一次你常用的只读工具。
 
 ## 同步更新
