@@ -7,31 +7,33 @@ SRC_SKILLS_DIR="$REPO_DIR/skills"
 MANIFEST_NAME=".xdd-agent-flow-managed"
 LEGACY_MANIFEST_NAME=".agy-dev-kit-managed"
 
+AGENT_TABLE='pi .pi/agent/AGENTS.md .pi/agent/skills
+pi-meme .pi-meme/config/agent/AGENTS.md .pi-meme/resources/skills
+claude .claude/CLAUDE.md .claude/skills
+codex .codex/AGENTS.md .codex/skills
+antigravity .gemini/config/AGENTS.md .gemini/config/skills'
+
 DRY_RUN=0
 TARGET_HOME="${HOME:-}"
 ONLY_RAW=""
 ONLY_SET=0
 
 usage() {
-  cat <<'EOF'
+  cat <<EOF
 Usage: ./sync.sh [options]
 
-Sync AGENTS.md and skills/ from this repository to local AI agent configs
-under the target user's home directory ($HOME by default).
+Sync AGENTS.md and skills/ from this repository to the global config
+paths of the agents below, under <home> (\$HOME by default).
 
 Options:
   -n, --dry-run       Preview changes without writing or deleting anything
       --only <list>   Comma-separated agents to sync:
-                      pi,pi-meme,claude,codex,antigravity (default: all)
-      --home <dir>    Target home directory (default: $HOME)
+                      $(agent_name_list) (default: all)
+      --home <dir>    Target home directory (default: \$HOME)
   -h, --help          Show this help
 
 Target paths (relative to <home>):
-  pi           <home>/.pi/agent/AGENTS.md              & <home>/.pi/agent/skills
-  pi-meme      <home>/.pi-meme/config/agent/AGENTS.md  & <home>/.pi-meme/resources/skills
-  claude       <home>/.claude/CLAUDE.md                & <home>/.claude/skills
-  codex        <home>/.codex/AGENTS.md                 & <home>/.codex/skills
-  antigravity  <home>/.gemini/config/AGENTS.md         & <home>/.gemini/config/skills
+$(agent_target_rows)
 EOF
 }
 
@@ -41,32 +43,60 @@ die() {
 }
 
 is_valid_agent() {
-  case "$1" in
-    pi|pi-meme|claude|codex|antigravity) return 0 ;;
-    *) return 1 ;;
-  esac
+  local name
+  while IFS= read -r name; do
+    if [ "$name" = "$1" ]; then
+      return 0
+    fi
+  done < <(agent_names)
+  return 1
+}
+
+table_rows() {
+  printf '%s\n' "$AGENT_TABLE"
+}
+
+agent_names() {
+  local agent rules skills
+  while IFS=$' \t' read -r agent rules skills; do
+    [ -n "$agent" ] || continue
+    printf '%s\n' "$agent"
+  done < <(table_rows)
+}
+
+agent_name_list() {
+  agent_names | paste -sd, -
+}
+
+agent_target_rows() {
+  local agent rules skills
+  while IFS=$' \t' read -r agent rules skills; do
+    [ -n "$agent" ] || continue
+    printf '  %-12s%-36s & %s\n' "$agent" "$rules" "$skills"
+  done < <(table_rows)
+}
+
+lookup_agent() {
+  local agent rules skills
+  while IFS=$' \t' read -r agent rules skills; do
+    if [ "$agent" = "$1" ]; then
+      printf '%s\t%s\n' "$rules" "$skills"
+      return 0
+    fi
+  done < <(table_rows)
+  return 1
 }
 
 rules_relpath_for() {
-  case "$1" in
-    pi) printf '.pi/agent/AGENTS.md' ;;
-    pi-meme) printf '.pi-meme/config/agent/AGENTS.md' ;;
-    claude) printf '.claude/CLAUDE.md' ;;
-    codex) printf '.codex/AGENTS.md' ;;
-    antigravity) printf '.gemini/config/AGENTS.md' ;;
-    *) return 1 ;;
-  esac
+  local entry
+  entry="$(lookup_agent "$1")" || return 1
+  printf '%s' "${entry%%$'\t'*}"
 }
 
 skills_relpath_for() {
-  case "$1" in
-    pi) printf '.pi/agent/skills' ;;
-    pi-meme) printf '.pi-meme/resources/skills' ;;
-    claude) printf '.claude/skills' ;;
-    codex) printf '.codex/skills' ;;
-    antigravity) printf '.gemini/config/skills' ;;
-    *) return 1 ;;
-  esac
+  local entry
+  entry="$(lookup_agent "$1")" || return 1
+  printf '%s' "${entry#*$'\t'}"
 }
 
 while [ "$#" -gt 0 ]; do
@@ -119,12 +149,10 @@ command -v rsync >/dev/null 2>&1 || die "rsync is required but not found"
 
 AGENTS=()
 if [ "$ONLY_SET" -eq 1 ]; then
-  OLD_IFS="$IFS"
-  IFS=','
-  for raw_item in $ONLY_RAW; do
+  while IFS= read -r raw_item; do
     item="$(printf '%s' "$raw_item" | tr -d '[:space:]')"
-    [ -n "$item" ] || die "Invalid empty agent entry in --only: $ONLY_RAW"
-    is_valid_agent "$item" || die "Unknown agent '$item' (allowed: pi, pi-meme, claude, codex, antigravity)"
+    [ -n "$item" ] || continue
+    is_valid_agent "$item" || die "Unknown agent '$item' (allowed: $(agent_name_list))"
     already=0
     if [ "${#AGENTS[@]}" -gt 0 ]; then
       for existing in "${AGENTS[@]}"; do
@@ -137,11 +165,12 @@ if [ "$ONLY_SET" -eq 1 ]; then
     if [ "$already" -eq 0 ]; then
       AGENTS+=("$item")
     fi
-  done
-  IFS="$OLD_IFS"
+  done < <(printf '%s\n' "$ONLY_RAW" | tr ',' '\n')
   [ "${#AGENTS[@]}" -gt 0 ] || die "--only requires at least one valid agent"
 else
-  AGENTS=(pi pi-meme claude codex antigravity)
+  while IFS= read -r default_agent; do
+    AGENTS+=("$default_agent")
+  done < <(agent_names)
 fi
 
 [ "${#AGENTS[@]}" -gt 0 ] || die "No agents selected"

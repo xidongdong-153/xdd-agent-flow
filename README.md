@@ -1,18 +1,31 @@
-# Antigravity 开发配置
+# 个人全局 Agent 配置
 
-这是喜东东的个人开发配置仓库。[AGENTS.md](AGENTS.md) 保存跨项目的协作规则，[skills/](skills/) 保存日常使用的技能及其脚本和参考资料，[sync.sh](sync.sh) 负责把规则和技能同步到本机各 Agent 的全局目录。
+这是喜东东的个人 Agent 全局配置仓库，一处维护、分发到多个 Agent：[AGENTS.md](AGENTS.md) 保存跨项目的协作规则，[skills/](skills/) 保存日常使用的技能及其脚本和参考资料，[sync.sh](sync.sh) 把两者同步到本机各 Agent 的全局目录。规则按个人习惯写成，公开仅供参考；项目级配置仍留在各自项目里。
 
-## 同步覆盖的 Agent 与路径
+## 分发目标
 
-[sync.sh](sync.sh) 默认以当前用户的 `$HOME` 为根目录（跨主机、不同用户名通用），也可用 `--home <dir>` 指定目标目录：
+[sync.sh](sync.sh) 以当前用户的 `$HOME` 为根目录（跨主机、不同用户名通用），也可用 `--home <dir>` 指定目标目录：
 
-- **Pi**：`~/.pi/agent/AGENTS.md` 与 `~/.pi/agent/skills`
-- **Pi meme**：`~/.pi-meme/config/agent/AGENTS.md` 与 `~/.pi-meme/resources/skills`
-- **Claude**：`~/.claude/CLAUDE.md` 与 `~/.claude/skills`
-- **Codex**：`~/.codex/AGENTS.md` 与 `~/.codex/skills`
-- **Antigravity**：`~/.gemini/config/AGENTS.md` 与 `~/.gemini/config/skills`
+| Agent | 规则 | 技能 |
+| :--- | :--- | :--- |
+| Pi | `~/.pi/agent/AGENTS.md` | `~/.pi/agent/skills` |
+| Pi meme | `~/.pi-meme/config/agent/AGENTS.md` | `~/.pi-meme/resources/skills` |
+| Claude | `~/.claude/CLAUDE.md` | `~/.claude/skills` |
+| Codex | `~/.codex/AGENTS.md` | `~/.codex/skills` |
+| Antigravity | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills` |
 
-脚本会解析软链真实目录并对共享目录（例如软链指向 `~/.agents/skills`）自动去重；只同步本仓库管理的技能并自动清理已从仓库删除的旧技能，同时保留 `.system`、`ego-browser` 等非本仓库安装的技能。
+脚本顶部的 `AGENT_TABLE` 是这些路径的唯一来源，这张表与它保持一致；新增一个 Agent 只需在 `AGENT_TABLE` 加一行，`--only` 取值和 `--help` 输出会跟着变。
+
+脚本会解析软链真实目录并对共享目录（例如软链指向 `~/.agents/skills`）自动去重；只同步本仓库管理的技能并自动清理已从仓库删除的旧技能，同时保留 `.system`、`ego-browser` 等非本仓库安装的技能。托管清单写在目标目录的 `.xdd-agent-flow-managed`。
+
+## 同步
+
+```bash
+./sync.sh --dry-run              # 预览，不写入不删除
+./sync.sh                        # 同步全部 Agent
+./sync.sh --only pi,antigravity  # 只同步部分 Agent
+./sync.sh --home /Volumes/home   # 指定目标 home，默认 $HOME
+```
 
 ## 仓库技能清单
 
@@ -56,38 +69,34 @@
 | [vercel-react-best-practices](skills/vercel-react-best-practices/SKILL.md) | Vercel 维护的 React 与 Next.js 性能优化指南，覆盖数据获取、打包体积、渲染等规则。 | Vercel |
 | [vercel-react-view-transitions](skills/vercel-react-view-transitions/SKILL.md) | 基于 React `<ViewTransition>` 与原生 View Transition API 实现路由切换、共享元素与列表重排动画。 | Vercel |
 
-## 在另一台 Mac 恢复
+## 新机器恢复
 
-安装 Antigravity 和 GitHub CLI。仓库公开，克隆不需要授权；只有推送自己的改动时才需要用 `gh auth login --hostname github.com` 登录自己的 GitHub 账号。
+安装要用的 Agent 和 GitHub CLI。仓库公开，克隆不需要授权；推送自己的改动时才需要用 `gh auth login --hostname github.com` 登录自己的账号。
 
 ```bash
 gh repo clone xidongdong-153/xdd-agent-flow "$HOME/xdd-agent-flow"
 cd "$HOME/xdd-agent-flow"
 ```
 
-如果这台电脑已有全局规则或同名技能，先预览差异再执行同步：
+如果这台电脑已有全局规则或同名技能，先预览差异再执行同步（用法见上方「同步」）：
 
 ```bash
 ./sync.sh --dry-run
 ./sync.sh
 ```
 
-按需只同步部分 Agent 时可传 `--only`（可选 `pi,pi-meme,claude,codex,antigravity`）：
+打开一段新对话，点名一个常用技能，确认能读到它的说明。
 
-```bash
-./sync.sh --only pi,antigravity
-```
+## 本机工具（按需补装）
 
-- **Chrome DevTools** 插件通过 `agy plugin install chrome-devtools-plugin@antigravity-plugins-official` 安装。常用机使用的是 `1.10.1`，可用 `agy plugin list` 查看已安装的版本。
-- **Ego** 完成首次设置后运行 `ego-browser skill`，并在 Antigravity 自定义页确认技能已出现。 [Ego lite 下载](https://lite.ego.app/)
-- **Magpie MCP** 在 Antigravity 的 MCP 设置中配置 `magpie-mcp`。从你有权限访问的配置来源获取服务地址和 `Authorization` 凭据，在这台机配置。
-- **终端工具** 按使用到的技能补装。Herdr 相关操作从 Herdr 的终端会话进入。
+同步只覆盖规则和技能，下面这些工具各自安装，只在对应 Agent 或技能用到时才需要：
 
-打开一段新对话，点名一个常用技能，确认能读到它的说明。需要 Magpie 时，再调用一次你常用的只读工具。
+- **Herdr**：终端多路复用器，`herdr` 技能要求 `HERDR_ENV=1`，相关操作从 Herdr 的终端会话进入。
+- **Antigravity 附加组件**：Chrome DevTools 插件用 `agy plugin install chrome-devtools-plugin@antigravity-plugins-official` 安装，常用机是 `1.10.1`，可用 `agy plugin list` 查看；Ego 完成首次设置后运行 `ego-browser skill`，并在 Antigravity 自定义页确认技能已出现（[Ego lite 下载](https://lite.ego.app/)）；Magpie MCP 在 Antigravity 的 MCP 设置中配置 `magpie-mcp`，地址和 `Authorization` 凭据从你有权限访问的配置来源获取。需要 Magpie 时再调用一次你常用的只读工具。
 
 ## 同步更新
 
-在常用机把变动过的规则或技能目录更新到仓库，查看差异后提交并 `git push`。在本机或其他 Mac 的仓库目录运行：
+在常用机把变动过的规则或技能目录更新到仓库，查看差异后提交并 `git push`。在本机或另一台机器的仓库目录运行：
 
 ```bash
 git pull --ff-only
