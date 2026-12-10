@@ -69,11 +69,20 @@ agent_name_list() {
 }
 
 agent_target_rows() {
-  local agent rules skills
+  local rows agent rules skills agent_width rules_width
+  rows="$(table_rows)"
+  read -r agent_width rules_width < <(
+    printf '%s\n' "$rows" | awk '
+      {
+        if (length($1) > aw) aw = length($1)
+        if (length($2) > rw) rw = length($2)
+      }
+      END { printf "%d %d\n", aw + 2, rw + 2 }'
+  )
   while IFS=$' \t' read -r agent rules skills; do
     [ -n "$agent" ] || continue
-    printf '  %-12s%-36s & %s\n' "$agent" "$rules" "$skills"
-  done < <(table_rows)
+    printf '  %-*s%-*s & %s\n' "$agent_width" "$agent" "$rules_width" "$rules" "$skills"
+  done <<< "$rows"
 }
 
 lookup_agent() {

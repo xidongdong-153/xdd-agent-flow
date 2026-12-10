@@ -4,15 +4,15 @@
 
 ## 分发目标
 
-[sync.sh](sync.sh) 以当前用户的 `$HOME` 为根目录（跨主机、不同用户名通用），也可用 `--home <dir>` 指定目标目录：
+[sync.sh](sync.sh) 以当前用户的 `$HOME` 为根目录（跨主机、不同用户名通用），也可用 `--home <dir>` 指定目标目录。下表第一列就是 `--only` 的取值：
 
 | Agent | 规则 | 技能 |
 | :--- | :--- | :--- |
-| Pi | `~/.pi/agent/AGENTS.md` | `~/.pi/agent/skills` |
-| Pi meme | `~/.pi-meme/config/agent/AGENTS.md` | `~/.pi-meme/resources/skills` |
-| Claude | `~/.claude/CLAUDE.md` | `~/.claude/skills` |
-| Codex | `~/.codex/AGENTS.md` | `~/.codex/skills` |
-| Antigravity | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills` |
+| `pi` | `~/.pi/agent/AGENTS.md` | `~/.pi/agent/skills` |
+| `pi-meme` | `~/.pi-meme/config/agent/AGENTS.md` | `~/.pi-meme/resources/skills` |
+| `claude` | `~/.claude/CLAUDE.md` | `~/.claude/skills` |
+| `codex` | `~/.codex/AGENTS.md` | `~/.codex/skills` |
+| `antigravity` | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills` |
 
 脚本顶部的 `AGENT_TABLE` 是这些路径的唯一来源，这张表与它保持一致；新增一个 Agent 只需在 `AGENT_TABLE` 加一行，`--only` 取值和 `--help` 输出会跟着变。
 
