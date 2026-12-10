@@ -4,6 +4,8 @@ set -euo pipefail
 REPO_DIR="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SRC_RULES="$REPO_DIR/AGENTS.md"
 SRC_SKILLS_DIR="$REPO_DIR/skills"
+MANIFEST_NAME=".xdd-agent-flow-managed"
+LEGACY_MANIFEST_NAME=".agy-dev-kit-managed"
 
 DRY_RUN=0
 TARGET_HOME="${HOME:-}"
@@ -163,18 +165,28 @@ contains_skill() {
   return 1
 }
 
+read_manifest() {
+  local manifest="$1"
+  [ -f "$manifest" ] || return 0
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="$(printf '%s' "$line" | tr -d '\r')"
+    [ -n "$line" ] || continue
+    printf '%s\n' "$line"
+  done < "$manifest"
+}
+
 collect_retired_candidates() {
   local real_dir="$1"
-  local manifest="$real_dir/.agy-dev-kit-managed"
   local candidates=""
+  local manifest_line
 
-  if [ -f "$manifest" ]; then
-    while IFS= read -r line || [ -n "$line" ]; do
-      line="$(printf '%s' "$line" | tr -d '\r')"
-      [ -n "$line" ] || continue
-      candidates="${candidates}${line}"$'\n'
-    done < "$manifest"
-  fi
+  while IFS= read -r manifest_line; do
+    candidates="${candidates}${manifest_line}"$'\n'
+  done < <(
+    read_manifest "$real_dir/$MANIFEST_NAME"
+    read_manifest "$real_dir/$LEGACY_MANIFEST_NAME"
+  )
 
   if command -v git >/dev/null 2>&1 && git -C "$REPO_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     local path name
@@ -345,11 +357,16 @@ sync_skills_for() {
   done < <(collect_retired_candidates "$real_dir")
 
   if [ "$DRY_RUN" -eq 0 ]; then
-    local manifest="$real_dir/.agy-dev-kit-managed"
+    local manifest="$real_dir/$MANIFEST_NAME"
     if [ "${#CURRENT_SKILLS[@]}" -gt 0 ]; then
       printf '%s\n' "${CURRENT_SKILLS[@]}" > "$manifest"
     else
       : > "$manifest"
+    fi
+    local legacy_manifest="$real_dir/$LEGACY_MANIFEST_NAME"
+    if [ -f "$legacy_manifest" ]; then
+      rm -f "$legacy_manifest"
+      printf '[INFO] %-11s removed legacy manifest: %s\n' "$agent" "$legacy_manifest"
     fi
   fi
 }

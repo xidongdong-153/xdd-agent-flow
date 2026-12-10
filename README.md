@@ -58,11 +58,11 @@
 
 ## 在另一台 Mac 恢复
 
-安装 Antigravity 和 GitHub CLI。用 `gh auth login --hostname github.com` 登录有权访问这个私有仓库的 GitHub 账号，然后克隆。
+安装 Antigravity 和 GitHub CLI。仓库公开，克隆不需要授权；只有推送自己的改动时才需要用 `gh auth login --hostname github.com` 登录自己的 GitHub 账号。
 
 ```bash
-gh repo clone xidongdong-153/agy-dev-kit "$HOME/agy-dev-kit"
-cd "$HOME/agy-dev-kit"
+gh repo clone xidongdong-153/xdd-agent-flow "$HOME/xdd-agent-flow"
+cd "$HOME/xdd-agent-flow"
 ```
 
 如果这台电脑已有全局规则或同名技能，先预览差异再执行同步：
