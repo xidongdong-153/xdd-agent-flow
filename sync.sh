@@ -8,7 +8,7 @@ MANIFEST_NAME=".xdd-agent-flow-managed"
 LEGACY_MANIFEST_NAME=".agy-dev-kit-managed"
 
 AGENT_TABLE='pi .pi/agent/AGENTS.md .pi/agent/skills
-pi-meme .pi-meme/config/agent/AGENTS.md .pi-meme/resources/skills
+pi-meme .pi/meme/AGENTS.md -
 claude .claude/CLAUDE.md .claude/skills
 codex .codex/AGENTS.md .codex/skills
 antigravity .gemini/config/AGENTS.md .gemini/config/skills'
@@ -81,7 +81,11 @@ agent_target_rows() {
   )
   while IFS=$' \t' read -r agent rules skills; do
     [ -n "$agent" ] || continue
-    printf '  %-*s%-*s & %s\n' "$agent_width" "$agent" "$rules_width" "$rules" "$skills"
+    if [ -z "$skills" ] || [ "$skills" = "-" ]; then
+      printf '  %-*s%-*s (rules only)\n' "$agent_width" "$agent" "$rules_width" "$rules"
+    else
+      printf '  %-*s%-*s & %s\n' "$agent_width" "$agent" "$rules_width" "$rules" "$skills"
+    fi
   done <<< "$rows"
 }
 
@@ -339,7 +343,13 @@ SYNCED_REAL_DIRS="|"
 
 sync_skills_for() {
   local agent="$1"
-  local target="$TARGET_HOME/$(skills_relpath_for "$agent")"
+  local rel_skills
+  rel_skills="$(skills_relpath_for "$agent")"
+  if [ -z "$rel_skills" ] || [ "$rel_skills" = "-" ]; then
+    printf '[SKIP] %-11s skills sync disabled (rules only)\n' "$agent"
+    return 0
+  fi
+  local target="$TARGET_HOME/$rel_skills"
   local real_dir
   real_dir="$(resolve_skills_dir "$agent" "$target")"
 

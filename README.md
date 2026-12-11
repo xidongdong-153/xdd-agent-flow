@@ -9,7 +9,7 @@
 | Agent | 规则 | 技能 |
 | :--- | :--- | :--- |
 | `pi` | `~/.pi/agent/AGENTS.md` | `~/.pi/agent/skills` |
-| `pi-meme` | `~/.pi-meme/config/agent/AGENTS.md` | `~/.pi-meme/resources/skills` |
+| `pi-meme` | `~/.pi/meme/AGENTS.md` | 不单独同步（复用 `~/.pi/agent/skills`） |
 | `claude` | `~/.claude/CLAUDE.md` | `~/.claude/skills` |
 | `codex` | `~/.codex/AGENTS.md` | `~/.codex/skills` |
 | `antigravity` | `~/.gemini/config/AGENTS.md` | `~/.gemini/config/skills` |
