@@ -97,9 +97,112 @@ sequenceDiagram
 - `--style clean`：光滑线条 + Nunito 字体（默认是手绘风格）
 - `--colors none`：保留 Mermaid 原色
 
-## 4. 学习讲解图 / 分步卡片模板（Element Skeletons + `excalidraw render`）
+## 4. 辅助脚本 `scripts/draw.mjs` 与确定性版式模板（推荐讲解图优先用）
 
-适合需要自由排布（左右对比、原理拆解、带便签批注、多页 Frame 演示）的学习讲解图。
+使用 `scripts/draw.mjs build <input>` 可自动完成：静态预检 → 生成 `.excalidraw` → `excalidraw check` → 导出 `--scale 2` PNG/SVG。
+
+常用参数：
+- `--out-dir <dir>`：指定输出目录（默认与输入同目录）
+- `--svg`：额外导出矢量 `.svg`
+- `--all-frames`：导出全部分页 frame 到 `<name>-slides/`（`layout: "slides"` 自动开启）
+- `--strict`：将 `check` 的 warning 也视为失败
+- `--style clean`：传给 `diagram` / `mermaid`，使用干净线条风格
+
+若需单独查看/二次微调展开后的 Element Skeletons，可先运行：
+```bash
+node <skill-dir>/scripts/draw.mjs layout spec.json --out spec.skeleton.json
+```
+
+以下 4 种版式 JSON 可直接交给 `draw.mjs build` 使用（`tone` 支持 `core`/`blue`、`success`/`green`、`warn`/`yellow`、`danger`/`red`、`external`/`purple`、`muted`/`gray`）：
+
+### 4.1 `flow`（横向步骤流 + 可选回环箭头）
+
+```json
+{
+  "layout": "flow",
+  "title": "浏览器事件循环（Event Loop）",
+  "steps": [
+    { "id": "stack", "title": "1. 调用栈", "body": "同步代码立即执行", "tone": "core" },
+    { "id": "micro", "title": "2. 微任务队列", "body": "Promise.then\n清空全部再继续", "tone": "success" },
+    { "id": "macro", "title": "3. 宏任务队列", "body": "setTimeout / I/O\n每次取 1 个", "tone": "warn" }
+  ],
+  "arrows": [
+    { "label": "栈空后" },
+    { "label": "微任务清空" }
+  ],
+  "loopBack": { "from": "macro", "to": "stack", "label": "下一轮循环" }
+}
+```
+
+### 4.2 `compare`（左右双栏对比 + 底部总结）
+
+```json
+{
+  "layout": "compare",
+  "title": "SSR 与 CSR 渲染模式对比",
+  "left": {
+    "title": "服务端渲染 (SSR)",
+    "tone": "core",
+    "items": ["首屏直出 HTML，FCP 更快", "利于搜索引擎索引", "服务端承担渲染算力"]
+  },
+  "right": {
+    "title": "客户端渲染 (CSR)",
+    "tone": "external",
+    "items": ["静态资源可走 CDN 缓存", "页面切换交互流畅", "首屏需等待 JS 下载执行"]
+  },
+  "summary": "选型建议：内容型/营销页优先 SSR，重交互后台优先 CSR"
+}
+```
+
+### 4.3 `grid`（多列知识卡片网格）
+
+```json
+{
+  "layout": "grid",
+  "title": "HTTP 常见状态码分类",
+  "columns": 2,
+  "cards": [
+    { "title": "2xx 成功", "body": "200 OK / 201 Created\n请求已成功处理", "tone": "success" },
+    { "title": "3xx 重定向", "body": "301 永久 / 302 临时\n需配合 Location 跳转", "tone": "core" },
+    { "title": "4xx 客户端错误", "body": "401 未认证 / 403 无权限\n404 资源不存在", "tone": "warn" },
+    { "title": "5xx 服务端错误", "body": "500 内部异常\n502/504 网关异常", "tone": "danger" }
+  ]
+}
+```
+
+### 4.4 `slides`（多页 Frame 讲解幻灯片）
+
+每页内嵌 `flow`、`compare` 或 `grid`，`build` 会自动生成多 `frame` 并导出全部 PNG 到 `<name>-slides/`：
+
+```json
+{
+  "layout": "slides",
+  "slides": [
+    {
+      "name": "01-流程",
+      "layout": "flow",
+      "title": "第 1 页：核心流程",
+      "steps": [
+        { "title": "输入规范", "body": "编写 JSON / MMD", "tone": "core" },
+        { "title": "自动校验", "body": "precheck + check", "tone": "warn" },
+        { "title": "高清交付", "body": "导出 .excalidraw + PNG", "tone": "success" }
+      ],
+      "arrows": [{ "label": "生成" }, { "label": "通过后" }]
+    },
+    {
+      "name": "02-对比",
+      "layout": "compare",
+      "title": "第 2 页：手动与脚本对比",
+      "left": { "title": "手算坐标", "tone": "danger", "items": ["容易重叠", "易忘删 text.id"] },
+      "right": { "title": "版式脚本", "tone": "success", "items": ["自动算间距", "强制 check 闭环"] }
+    }
+  ]
+}
+```
+
+## 5. 原生 Element Skeletons 模板（高度自由排布时使用）
+
+仅在需要打破常规网格/流式排布（如不规则批注、自定义位置）时手写 Skeletons，同样建议用 `scripts/draw.mjs build` 运行以享受 `precheck` 与 `check` 闭环：
 
 ```json
 {
@@ -191,7 +294,7 @@ excalidraw check deck.excalidraw
 excalidraw render deck.excalidraw --all-frames --out slides/ --scale 2
 ```
 
-## 5. `excalidraw check` 常见问题与修法
+## 6. `excalidraw check` 常见问题与修法
 
 | Issue 类型 | 含义 | 修法 |
 | :--- | :--- | :--- |
@@ -200,7 +303,7 @@ excalidraw render deck.excalidraw --all-frames --out slides/ --scale 2
 | `overlap` / 重叠 | 形状或标签相互压住 | 增大 `--node-spacing` / `--rank-spacing`，或拉开 skeleton 节点间距（建议 ≥ 80px） |
 | 悬空箭头 | 箭头端点未绑定目标形状 | 在 skeleton 中显式写 `start: { id }` 与 `end: { id }` |
 
-## 6. 常用柔和手绘配色（推荐直接复用）
+## 7. 常用柔和手绘配色（推荐直接复用）
 
 | 语义 | 填充色 (`backgroundColor`) | 描边色 (`strokeColor`) |
 | :--- | :--- | :--- |

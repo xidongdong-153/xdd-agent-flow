@@ -19,46 +19,36 @@ command -v excalidraw || npm install -g @excalidraw/cli
 
 ## 场景路由（不要默认手算坐标）
 
-优先用高层语义描述交由官方引擎自动布局，仅在需要自由排布卡片/分步画板时使用 Element Skeletons：
+优先使用高层语义描述或确定性版式脚本，不要自己心算复杂自由画布坐标：
 
-| 图表类型 | 首选命令 | 输入格式 | 说明 |
+| 图表类型 | 首选入口 / 命令 | 输入格式 | 说明 |
 | :--- | :--- | :--- | :--- |
-| 系统架构图、服务拓扑、业务流程图 | `excalidraw diagram` | JSON（`groups` / `nodes` / `edges`） | 自动分层与正交折线防交叉，内置语义节点色（`service`、`database`、`queue`、`client`、`external`、`decision`、`terminal`、`note`） |
-| 时序图、类图、ER 图、状态图、泳道图、甘特图、时间线 | `excalidraw mermaid` | Mermaid（`.mmd`） | 转成可编辑形状与绑定箭头；支持内置样式类 `:::service`、`:::database`、`:::note` 等 |
-| 思维导图（知识梳理、概念拆解） | `excalidraw mermaid` | Mermaid `mindmap` | 自动在根节点两侧平衡展开，按分支自动配色 |
-| 学习讲解图（自由画布、对比卡片、带注释/高亮块、多页幻灯片） | `excalidraw render` | Element Skeletons JSON | 只需写 `label`、`start`/`end` 绑定，CLI 自动测字宽高并扩框；多页用 `frame` + `--all-frames` |
+| 系统架构图、服务拓扑、业务流程图 | `scripts/draw.mjs build`（底层 `excalidraw diagram`） | JSON（`groups` / `nodes` / `edges`） | 自动分层与正交折线防交叉，内置语义节点色（`service`、`database`、`queue`、`client`、`external`、`decision`、`terminal`、`note`） |
+| 时序图、类图、ER 图、状态图、泳道图、甘特图、时间线 | `scripts/draw.mjs build`（底层 `excalidraw mermaid`） | Mermaid（`.mmd`） | 转成可编辑形状与绑定箭头；支持内置样式类 `:::service`、`:::database`、`:::note` 等 |
+| 思维导图（知识梳理、概念拆解） | `scripts/draw.mjs build`（底层 `excalidraw mermaid`） | Mermaid `mindmap` | 自动在根节点两侧平衡展开，按分支自动配色 |
+| 标准学习讲解图（横向步骤流 / 双栏对比 / 多列网格 / 多页幻灯片） | `scripts/draw.mjs build`（内置 `layout` 展开） | 版式 JSON（`layout: "flow" \| "compare" \| "grid" \| "slides"`） | 脚本自动计算卡片宽高、≥150px 箭头间距、frame 边界与配色，免手算坐标 |
+| 高度自由排布（不规则注释、特殊位置关系） | `scripts/draw.mjs build`（底层 `excalidraw render`） | Element Skeletons JSON（`elements`） | 先自动执行静态防呆预检，再由 CLI 自动测字补全；多页用 `frame` + `--all-frames` |
 
 各模式完整模板与字段速查按需读取 [references/recipes.md](references/recipes.md)。
 
 ## 标准工作流
 
 1. **确定输出路径**：若用户指定了目录则写入该目录；否则优先放入当前项目的 `docs/diagrams/`（非项目目录则放当前目录或临时目录），避免污染源码目录。
-2. **编写输入源文件**：将 `.json` 或 `.mmd` 写入文件（优先用文件输入，避免 shell 引号转义破坏长文本或中文）。
-3. **先生成 `.excalidraw` 源文件，再渲染预览图**：
-   - 架构图（JSON）：
-     ```bash
-     excalidraw diagram arch.json --out arch.excalidraw
-     excalidraw render arch.excalidraw --out arch.png --scale 2
-     ```
-   - Mermaid / 思维导图：
-     ```bash
-     excalidraw mermaid topic.mmd --out topic.excalidraw
-     excalidraw render topic.excalidraw --out topic.png --scale 2
-     ```
-   - 学习讲解图（Element Skeletons）：
-     ```bash
-     excalidraw render lesson.json --out lesson.excalidraw
-     excalidraw render lesson.excalidraw --out lesson.png --scale 2
-     # 多页分步讲解图（按 frame 顺序导出多张 PNG）：
-     excalidraw render deck.excalidraw --all-frames --out slides/ --scale 2
-     ```
-4. **必须执行布局自检闭环**：
+2. **编写输入源文件**：将 `.json`（架构、`layout` 版式或 Skeletons）或 `.mmd` 写入文件（优先用文件输入，避免 shell 引号转义破坏长文本或中文）。
+3. **优先用辅助脚本一键完成“预检 → 生成 → check 闭环 → 导出”**：
    ```bash
-   excalidraw check <file>.excalidraw
+   node <skill-dir>/scripts/draw.mjs build <input> --out-dir <out-dir>
    ```
-   - 返回 `{"issues": [...], "total": n}`；若存在 `severity: "error"`，CLI 退出码为 `1`。
-   - 重点修复 `text_overflow`（文字超框）、`arrow_through_shape`（箭头穿模）、元素重叠、悬空箭头；常见修法：调整声明顺序解交叉、增大 `--node-spacing` / `--rank-spacing`、缩短标签或换行、增大 skeleton 节点宽高。
-   - 修复后重新生成 `.excalidraw`、重跑 `check` 直至无 error，再重导出最终 PNG/SVG。
+   - 脚本会自动识别 `.mmd` / `diagram` JSON / `layout` 版式 JSON / `elements` Skeletons / `.excalidraw`，并在生成前对 Skeletons 执行静态防呆预检（拦截独立 `text` 误写 `id`、悬空箭头引用、重复 `id` 等常见错误）。
+   - 自动生成 `.excalidraw` 后强制执行 `excalidraw check`；仅当检查无 `error` 时才默认导出 `--scale 2` 的 `.png`（`layout: "slides"` 自动导出到 `<name>-slides/`）。
+   - 常用附加参数：`--svg`（额外导出矢量 `.svg`）、`--all-frames`（导出全部 frame）、`--strict`（warning 也视为失败）、`--style clean`（正式干净线条）、`--render-on-error`（排查报错时强行出图）。
+   - 需要单独展开版式或排查底层命令时，也可调用 `layout` / `precheck` 子命令或直接使用原生 `excalidraw diagram|mermaid|render|check`（参数详见 `node <skill-dir>/scripts/draw.mjs --help`）。
+4. **修复 `check` 问题并重跑**：
+   - 若脚本在 `precheck` 或 `check` 阶段退出码为 `1`，根据返回的 JSON 问题列表修改源文件：
+     - `text_overflow`（文字超框）：缩短单行文字、插入 `\n` 换行或增大容器宽高。
+     - `arrow_through_shape`（箭头穿模）：调整节点声明顺序、增大 `--node-spacing`/`--rank-spacing`，或加 `"elbowed": true`。
+     - 元素重叠 / 悬空箭头：检查节点间距、确认 `start: { id }` / `end: { id }` 存在。
+   - 修改后重跑 `build` 直至 `ok: true`。
 5. **查看并交付**：若环境支持查看图片，先打开生成的 PNG 肉眼确认文字清晰、无裁切和明显遮挡，再向用户交付 **`.excalidraw`（可二次手改）+ `.png`/`.svg`（可直接预览）** 路径。
 
 ## 视觉与中文最佳实践
@@ -69,15 +59,3 @@ command -v excalidraw || npm install -g @excalidraw/cli
 - **单图密度控制**：架构图/讲解图单张建议 6–15 个核心节点；超过 15 个节点时拆分为总览图 + 子模块图，或拆成多 `frame` 讲解页。
 - **不要混用标准 JSON 与手算坐标**：手写自由画布时始终使用 Element Skeletons（`label`、`start`/`end`、`elbowed: true`），不要手填 `seed`、`version`、`boundElements` 或手动居中文本坐标；**独立 `text` 元素不要写 `id`（如需引用改用 `tempId`）**，否则 CLI 会将其视为已完整元素而跳过自动测字补全 `width`/`height`。
 - **带中文标签的箭头间距**：相邻节点之间若箭头带中文标签，间距建议 ≥ 130px，避免标签左右压框触发 `label_overlap`。
-
-## 可选：Excalidraw+ 云端协作
-
-若用户明确要求同步到 Excalidraw+ 工作区或调用云端 MCP 工具（图表、表格、协同链接），先确认登录状态再调用：
-
-```bash
-excalidraw whoami || excalidraw login --web
-excalidraw mcp instructions
-excalidraw mcp tools --output table
-```
-
-未明确要求云端同步时，全程使用本地免费命令，不触发 `login` 或上传。
