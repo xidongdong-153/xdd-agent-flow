@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 const CJK_CHAR_RE = /[\u4e00-\u9fff]/;
 const CJK_LINE_RE = /[\u4e00-\u9fff]/g;
 const CORE_SHAPE_TYPES = new Set(["rectangle", "ellipse", "diamond"]);
+const DEFAULT_LABEL_COLOR = "#1e1e1e";
+const VALID_THEMES = new Set(["dark", "light"]);
 
 const TONE_PALETTE = {
   core: { backgroundColor: "#a5d8ff", strokeColor: "#1971c2" },
@@ -59,7 +61,7 @@ build 常用选项:
   --no-elbow              传给 mermaid，关闭正交折线
   --colors <mode>         传给 mermaid: auto 或 none
   --font-size <px>        传给 mermaid 的字号
-  --theme <theme>         传给 render: light 或 dark
+  --theme <theme>         渲染与场景主题: dark（默认）或 light（同步写入生成的 .excalidraw 偏好）
   --transparent           传给 render，透明背景
   --padding <px>          传给 render 的画布边距
   --browser-path <path>   透传浏览器路径（也可设 EXCALIDRAW_BROWSER_PATH）
@@ -201,7 +203,7 @@ function expandFlowLayout(spec, opts = {}) {
       strokeColor: colors.strokeColor,
       fillStyle: "solid",
       roundness: { type: 3 },
-      label: { text: labelText, fontSize: 18 },
+      label: { text: labelText, fontSize: 18, strokeColor: DEFAULT_LABEL_COLOR },
     });
 
     cardBoxes.push({ id, x: cursorX, y: cardTop, width, height });
@@ -315,7 +317,7 @@ function expandCompareLayout(spec, opts = {}) {
       strokeColor: colors.strokeColor,
       fillStyle: "solid",
       roundness: { type: 3 },
-      label: { text: String(side.data.title ?? side.key), fontSize: 20 },
+      label: { text: String(side.data.title ?? side.key), fontSize: 20, strokeColor: DEFAULT_LABEL_COLOR },
     });
 
     elements.push({
@@ -329,7 +331,7 @@ function expandCompareLayout(spec, opts = {}) {
       strokeColor: colors.strokeColor,
       fillStyle: "solid",
       roundness: { type: 3 },
-      label: { text: side.body || "（无条目）", fontSize: 18 },
+      label: { text: side.body || "（无条目）", fontSize: 18, strokeColor: DEFAULT_LABEL_COLOR },
     });
   }
 
@@ -348,7 +350,7 @@ function expandCompareLayout(spec, opts = {}) {
       strokeColor: summaryColors.strokeColor,
       fillStyle: "solid",
       roundness: { type: 3 },
-      label: { text: String(spec.summary), fontSize: 18 },
+      label: { text: String(spec.summary), fontSize: 18, strokeColor: DEFAULT_LABEL_COLOR },
     });
   }
 
@@ -399,7 +401,7 @@ function expandGridLayout(spec, opts = {}) {
         strokeColor: colors.strokeColor,
         fillStyle: "solid",
         roundness: { type: 3 },
-        label: { text, fontSize: 18 },
+        label: { text, fontSize: 18, strokeColor: DEFAULT_LABEL_COLOR },
       });
     });
 
@@ -750,6 +752,36 @@ function appendBrowserArgs(args, options) {
   pushOptionIfPresent(args, options, "timeout");
 }
 
+function resolveTheme(options, mode, scenePath) {
+  if (options.theme !== undefined) {
+    const normalized = String(options.theme).trim().toLowerCase();
+    if (!VALID_THEMES.has(normalized)) {
+      throw new Error(`不支持的 --theme: ${options.theme}（可选: dark, light）`);
+    }
+    return normalized;
+  }
+
+  if (mode === "excalidraw") {
+    const { data } = readJsonFile(scenePath);
+    if (data?.appState?.theme === "light" || data?.appState?.exportWithDarkMode === false) {
+      return "light";
+    }
+  }
+
+  return "dark";
+}
+
+function applySceneTheme(scenePath, theme) {
+  const { data } = readJsonFile(scenePath);
+  const existingAppState = data.appState && typeof data.appState === "object" ? data.appState : {};
+  data.appState = {
+    ...existingAppState,
+    theme,
+    exportWithDarkMode: theme === "dark",
+  };
+  writeFileSync(scenePath, `${JSON.stringify(data, null, 2)}\n`, "utf8");
+}
+
 function handleBuild(positional, options) {
   const inputPath = positional[0];
   if (!inputPath) {
@@ -767,6 +799,7 @@ function handleBuild(positional, options) {
 
   const stem = options.name ?? basename(absInput, extname(absInput));
   const scenePath = mode === "excalidraw" ? absInput : join(outDir, `${stem}.excalidraw`);
+  const theme = resolveTheme(options, mode, scenePath);
 
   let cliInputPath = absInput;
   let precheckReport = null;
@@ -843,6 +876,8 @@ function handleBuild(positional, options) {
       );
       process.exit(1);
     }
+
+    applySceneTheme(scenePath, theme);
   }
 
   const checkArgs = ["check", scenePath];
@@ -860,6 +895,7 @@ function handleBuild(positional, options) {
           ok: false,
           stage: "check",
           mode,
+          theme,
           scene: scenePath,
           skeleton: generatedSkeletonPath ?? undefined,
           precheck: precheckReport ?? undefined,
@@ -876,8 +912,7 @@ function handleBuild(positional, options) {
   const scale = String(options.scale ?? "2");
   const exportAllFrames = Boolean(options["all-frames"] || isSlidesLayout);
 
-  const renderCommonArgs = [];
-  pushOptionIfPresent(renderCommonArgs, options, "theme");
+  const renderCommonArgs = ["--theme", theme];
   pushOptionIfPresent(renderCommonArgs, options, "padding");
   if (options.transparent) renderCommonArgs.push("--transparent");
   appendBrowserArgs(renderCommonArgs, options);
@@ -916,6 +951,7 @@ function handleBuild(positional, options) {
       {
         ok: checkPassed,
         mode,
+        theme,
         scene: scenePath,
         skeleton: generatedSkeletonPath ?? undefined,
         outputs,

@@ -58,7 +58,7 @@
 | [ketchup](skills/ketchup/SKILL.md) | 用大白话和小图示汇总自上次发言以来的对话进展，并列出所有待用户拍板事项。 | `cursor/plugins` (`pstack`) |
 | [repo-atlas](skills/repo-atlas/SKILL.md) | 建立、查阅与同步项目内文档，整理已确认的需求、决策和维护经验，检查过期内容与失效引用。 | 自维护 |
 | [archify-pr](skills/archify-pr/SKILL.md) | 将分支改动或 PR/MR 转化为架构图、流程图、时序图、ERD 或生命周期图解，辅助评审。 | Archify PR |
-| [excalidraw-draw](skills/excalidraw-draw/SKILL.md) | 使用本地 `@excalidraw/cli` 绘制手绘风格架构图、思维导图与学习讲解图，自动布局、支持中文小赖手写体并执行 `check` 自检闭环。 | 自维护 |
+| [excalidraw-draw](skills/excalidraw-draw/SKILL.md) | 使用本地 `@excalidraw/cli` 绘制手绘风格架构图、思维导图与学习讲解图，默认暗色（支持切换浅色）、支持中文小赖手写体并执行 `check` 自检闭环。 | 自维护 |
 | [herdr](skills/herdr/SKILL.md) | 在 `HERDR_ENV=1` 环境下通过 `herdr` CLI 检视与操控终端多路复用器的工作区、标签页与窗格。 | Herdr |
 
 ### 前端与鉴权技术栈
