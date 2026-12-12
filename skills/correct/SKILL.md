@@ -1,32 +1,17 @@
 ---
 name: correct
-description: "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time the operator corrects you. Use for /correct."
+description: 让反复发生的同类错误更难再犯。追查真实纠偏记录，优先消除错误路径，其次用类型或已有 Lint 机制约束。适合点名复盘、纠偏或落地改进。
 disable-model-invocation: true
 ---
 
-# Correct
+# 让同一类错误更难重演
 
-The operator keeps correcting agents in this repo for the same mistakes. Change the repo so the next agent can't make them.
+从本次纠正和相关历史找例子，优先看原始反馈、撤销的改动、提交和相邻实现。把已发生的错误和待讨论的提议分开。相同现象可能有不同根因，证据不足时说明还需观察什么。
 
-Assume every contributor is an agent that sees only the files it opened, copies the nearest example, and takes the shortest path that compiles. Design the repo so a change that looks right from one file is right for the whole repo.
+复盘时只分析。要求落地时，优先处理最常发生或影响最大的错误。涉及行为修复时，主 Agent 自行安排未参与实现的 Hacker，交接原始反馈和入口。双方可并行推进。Hacker 先确认旧断言实际保护什么，保留有效约束。对尚未覆盖的风险，自主选择补最小回归用例或仅走真实入口。
 
-## Find the mistake classes
+1. 能否让状态只有一个写入者、重复清单只有一个来源，或让旧入口不再诱导错误用法？迁移前核对仍在使用的调用方。
+2. 能否用已有类型、模块边界或项目的 Lint 能力表达限制，让错误信息指向正确做法？不引入新的守门脚本。
+3. 只有仍需人判断的取舍才保留一句说明，放在该决定发生的位置。先改掉误导性的旧示例，避免每次纠正都增加全局指令。
 
-First, read recent commits, reverts, review comments, agent instruction files, and comments that explain workarounds. Group the mistakes into classes. A class counts once it has happened twice.
-
-## Fix each class at the highest level that works
-
-1. **Eliminate it with architecture.** Give each piece of state one owner and each task one supported way. Hide internals so the wrong import fails. Replace hand-synced lists with one source of truth. Delete old ways and dead code an agent would copy.
-2. **Enforce it with types so the bad state can't be written.** If bad code still compiles, add a lint or CI check whose error names the file, type, or function to use instead. If the pattern is already common, fail only when a change adds more.
-3. **Test the behavior.** Fix or delete any test that still passes when the behavior it checks breaks, or that fails when only the internals change.
-4. **Write docs or agent rules last, only for judgment calls.** Nothing fails when an agent skips them.
-
-## Fix and prove
-
-Then fix the most frequent classes now, one commit each. Prove each new check fails on a real past mistake. Run the same command locally and in CI. Exceptions go on the offending line with a reason, an expiry date, and a human's approval.
-
-## Keep the rule table
-
-Last, keep a table in the agent instruction file that pairs each rule with what enforces it. When the operator corrects you, fix the mistake and add the rule. If the rule was already there and nothing enforces it, that's a repeat, so fix it at the highest level in the same change. Drop a rule once its mistake can't happen.
-
-**Reply:** each class with its evidence, the level you picked, and why a higher level didn't work.
+用过去的真实例子解释改动前后差异。能通过既有入口观察时，核对原错误路径和正常路径。无法观察时标明证据边界。实现者可运行测试，不改测试。已有低成本回归用例时，优先对照修复前后的结果。没有用例也照常修复并换手验收。不要自动提交、推送或改 CI。交付时说明诱因、改了什么、仍可能出错的条件。

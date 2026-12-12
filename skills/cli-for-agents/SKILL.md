@@ -1,11 +1,6 @@
 ---
 name: cli-for-agents
-description: >-
-  Designs or reviews CLIs so coding agents can run them reliably: non-interactive
-  flags, layered --help with examples, stdin/pipelines, fast actionable errors,
-  idempotency, dry-run, and predictable structure. Use when building a CLI,
-  adding commands, writing --help, or when the user mentions agents, terminals,
-  or automation-friendly CLIs.
+description: 设计、实现或评审命令行工具的命令、参数、帮助、管道、错误信息和非交互行为。仅使用终端执行命令或讨论 Agent 工作流时不用。
 ---
 
 # CLI for agents

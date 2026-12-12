@@ -1,50 +1,20 @@
 ---
 name: blast-radius
-description: "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust."
+description: 评估一次改动会波及哪些未改动的调用方、持久化数据或外部接口，找出决定兼容性的关键前提并核实。适合点名排查影响范围和回归风险。
 disable-model-invocation: true
 ---
 
-# Blast radius
+# 改动会波及哪里
 
-Find what a change breaks somewhere else, before it ships. Use for "blast radius of X", "what could this break", or reviewing a small diff you don't trust yet.
+从用户指定的差异或方案出发，确定比较基线。用一句话说明什么行为变了。优先找出一旦不成立就会影响真实用户的关键前提，例如“写入新格式时，仍在线的旧客户端能读懂它”。
 
-Companion to `how` and `why`. `how` tells you what the code does. `why` tells you why it's shaped that way. Blast radius tells you what it breaks somewhere else.
+## 追到改动之外
 
-Listing the callers is not the job. The agent can grep those in a second. The job is the breakage grep won't show you.
+1. 沿变更的值、调用时机或契约追到实际消费者。检查静态搜索容易漏掉的边界，例如序列化、持久化、老版本客户端、开关、事件顺序、卸载和重试。依赖库按项目锁定版本与本地补丁核对。
+2. 选择一个最能区分安全与失效的具体场景，写明谁受影响、需要哪些条件、结果差在哪里。大范围改动按相互独立的消费路径拆开，优先查影响最大或最难恢复的一条。
+3. 优先从真实消费者已有的入口观察，核对输出或副作用。可用已有只读命令、公开接口、运行日志和产物回读。某些预览也会联网或写入，先看实现再运行。
+4. 无法实跑时，说明反例在哪一步被阻断或还缺什么证据。评估建议时，区分“已知的现象”和“谁导致了它”。来源未经核实，不认定根因或签发验收结论。材料没给出的返回值保持未知。
 
-## Don't trust your own writeup
+先给关键前提及证据强度（实际观察、源码推断或未证实），再按影响列出仍有风险和已排除的路径。为重要结论附入口、文件位置或实际输出，以及成本最低的下一步核实办法。
 
-A blast-radius writeup that sounds right is worthless. It reads as convincing whether or not it's true. So don't hand back the writeup. Find the one or two facts the whole thing depends on and prove them by running code.
-
-### How sure are you
-
-For each fact the change's safety depends on, get it as far down this list as is cheap, and say where it stopped.
-
-1. You said so. Worthless on its own.
-2. You pointed at the line. A real `file:line`, or the library's own source.
-3. You showed the bad case can't happen. You walked the failure step by step and it doesn't reach.
-4. You ran it. A script or test that calls the real code and fails loud if you're wrong.
-5. You reproduced it in the running app.
-
-Step 4 is usually one small script that imports the same library the app ships and calls the exact function you're worried about.
-
-## Steps
-
-1. Read the change. The diff, the symbols it adds, changes, and deletes, and what it now does differently, including the part the diff doesn't spell out. Pull the PR and its commits.
-2. Find the one fact it's safe because of. Most changes that look risky are safe because of a single fact, like "this call only drops already-dead cache entries and does nothing else". Find that fact. If it holds, most risky cases are cleared at once. Spend your time here, not on a long list of maybes.
-3. Look where grep stops. Read the source of the library you call, and check its pinned version and any local patch. Work out when things run: microtasks, unmount and teardown, Solid versus React. Follow what a symbol search misses: the JSON an API returns, a DB column, a wire format, another language reading the same bytes, a feature flag, code three hops downstream.
-4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
-5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
-6. For a big or wide change, run it as an `arena`. Ask more than one model the same question and merge the answers. Different models catch different real bugs.
-
-## What to hand back
-
-- **What it does.** What changed, including the part that isn't obvious.
-- **The one fact it's safe because of.** State it, say which step you got it to, and show the proof. If you couldn't prove it, write unproven.
-- **Risks.** Each names how it breaks, the `file:line`, how likely and how bad, and how to check. Paste the proof for the ones that matter.
-- **Cleared.** What you checked and why it's fine.
-- **Before you merge.** The cheapest test or repro that catches the real bug, including the script you wrote.
-
-Write it through `unslop`, cite real code, and strip anything private before it goes anywhere public.
-
-**Reply:** the writeup above, with the one safety fact either proven or marked unproven.
+单独评估影响时只读，不修改或发布。作为独立 Hacker 验收时，优先考虑容易复发、后果严重且尚无保护的消费路径。能稳定验证对外契约时可保留最小测试，已有覆盖足够时直接复用。

@@ -1,109 +1,31 @@
 ---
 name: control-cli
-description: Build or adapt a local harness to drive, inspect, and profile an interactive CLI or TUI without external services. Use for CLI UX checks, startup regressions, memory leaks, hangs, prompt flows, or terminal demos.
+description: 在本机实际操作或诊断交互式 CLI、TUI 的按键、提示、布局、卡顿、启动耗时和内存，或录制终端演示。仅运行普通命令、设计参数或讨论 Agent 时不用。
 ---
 
-# Control CLI
+# 操作交互式终端
 
-Use a repeatable local harness to exercise an interactive CLI instead of poking at it manually. First reuse the repo's own test/demo harness if it exists; otherwise assemble a temporary harness from standard local tools.
+从用户实际会输入的命令开始。确认目录、版本、必要环境和本次使用的实例。优先使用已有终端、项目演示工具、PTY 或 tmux。普通命令能直接得到所需输出时，直接运行即可。
 
-## What It Is Used For
+每次先读屏，发送一个动作（如文本、回车、方向键或中断），等真实提示或界面变化后再继续。关注按键焦点、换行、窗口尺寸、退出行为和用户最终能看到的结果。保存必要的脱敏记录。仅做终端操作或诊断时，直接使用已有工具。需要长期保护的交互回归，由独立 Hacker 决定是否保留行为测试。
 
-- Reproducing CLI/TUI bugs with deterministic input.
-- Verifying keyboard flows, prompts, interrupts, resize behavior, and terminal layout.
-- Capturing before/after transcripts for bug fixes.
-- Profiling startup time, slow operations, hangs, or memory growth.
-- Recording a short terminal demo when output is easier to show than explain.
+## 用 tmux 时
 
-## Harness Loop
-
-1. Identify the command under test and the smallest reproducible workspace.
-2. Discover existing local harnesses: package scripts, e2e tests, demo recorders, expect scripts, or PTY helpers.
-3. If no harness exists, launch the CLI in an isolated terminal session with deterministic env vars.
-4. Capture the current screen before interacting.
-5. Send one action at a time: text, Enter, arrows, Escape, Ctrl-C, resize.
-6. Wait for a concrete screen pattern or prompt before the next action.
-7. Save the transcript and any profile artifacts.
-8. Kill the session cleanly.
-
-## Harness Options
-
-- Repo-native harness: prefer checked-in scripts because they know the app's startup, env, and prompts.
-- `tmux`: managed sessions, `capture-pane`, `send-keys`, attach/detach.
-- PTY probe: use a short Python, Node, or Expect script when tmux is unavailable.
-- Runtime inspector: use Node or Bun inspector for CPU profiles, heap snapshots, and live evaluation.
-- Terminal recorder: use repo-local demo tools or asciinema-compatible tools when the user asks for a demo.
-
-## Minimal tmux Harness
+仅在本机已有 tmux 且需要独立终端时使用。用实际命令替换下方占位，逐条操作，每次读取同一会话。若创建失败，不要接管同名会话。
 
 ```bash
-SESSION="cli-harness-$(date +%s)"
-tmux new-session -d -s "$SESSION" -- <command-under-test>
+SESSION="cli-inspect-$$"
+tmux new-session -d -s "$SESSION" -- <command>
 tmux capture-pane -pt "$SESSION"
-tmux send-keys -t "$SESSION" "help" Enter
+tmux send-keys -t "$SESSION" 'help' Enter
 tmux capture-pane -pt "$SESSION"
 tmux kill-session -t "$SESSION"
 ```
 
-For Node CLIs:
+根据当前界面选择输入，示例中的 `help` 仅供支持该指令的程序使用。只清理本次创建的会话和诊断资源。不要向终端发送凭据或未经授权的破坏性操作。
 
-```bash
-NODE_OPTIONS="--inspect=127.0.0.1:0" tmux new-session -d -s "$SESSION" -- <node-cli-command>
-```
+## 定位性能问题
 
-Read the terminal output to find the inspector URL, then use Chrome DevTools-compatible tooling if profiling is needed.
-
-## Minimal PTY Harness
-
-Use a PTY script when you need deterministic waits in a repo that does not have tmux or a demo harness. Keep it temporary unless the user asks to add a reusable test.
-
-```python
-import os
-import pty
-import select
-import subprocess
-import time
-
-master_fd, slave_fd = pty.openpty()
-proc = subprocess.Popen(
-    ["<command>", "<arg>"],
-    stdin=slave_fd,
-    stdout=slave_fd,
-    stderr=slave_fd,
-    close_fds=True,
-)
-os.close(slave_fd)
-
-deadline = time.time() + 30
-buffer = b""
-while time.time() < deadline:
-    ready, _, _ = select.select([master_fd], [], [], 0.25)
-    if not ready:
-        continue
-    chunk = os.read(master_fd, 4096)
-    buffer += chunk
-    if b"<ready text>" in buffer:
-        os.write(master_fd, b"help\n")
-        break
-
-print(buffer.decode(errors="replace"))
-proc.terminate()
-os.close(master_fd)
-```
-
-If the CLI needs richer terminal control, use `pty.fork()` or an existing PTY library.
-
-## Profiling Recipes
-
-- Startup regression: capture baseline and treatment startup timings under the same machine, env, and command.
-- Slow operation: start a CPU profile, perform the operation, stop the profile, and compare top self-time functions.
-- Memory leak: force GC if available, take a heap snapshot, perform the operation repeatedly, force GC again, and take another snapshot.
-- Hang: capture the screen, active handles/resources, and a stack/CPU sample before interrupting.
-
-## Guardrails
-
-- Prefer deterministic waits over sleeps. If you must sleep, explain why.
-- Do not send credentials or destructive commands into a controlled session.
-- Keep the harness in `/tmp` unless the repo already has a testing/demo harness.
-- Do not hard-code paths from another repository. Adapt commands to the current repo's scripts and runtime.
-- Clean up tmux sessions, temp dirs, inspector processes, and demo artifacts unless the user asks to keep them.
+- 启动变慢时，在同一机器、命令、环境和可比缓存状态下，比较从启动到可交互的时间。
+- 卡住时，先保留屏幕、活动资源和调用栈，再决定是否中断。需要分析慢操作时，使用运行时已有的 CPU 分析工具圈定对应区间。
+- 内存增长时，在相同负载、相同回收条件下比较重复操作前后的对象保留情况。限制敏感快照的保存范围。

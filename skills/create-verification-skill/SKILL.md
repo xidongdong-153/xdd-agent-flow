@@ -1,44 +1,30 @@
 ---
 name: create-verification-skill
-description: "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior."
+description: 根据项目实际入口编写项目级 verify 技能和用户功能地图，让独立验收人能启动产品、完成操作、核对结果并清理现场。适合点名建立项目验收手册。
 disable-model-invocation: true
 ---
 
-# Create a verification skill
+# 建立项目验收入口
 
-Every serious project needs a scripted way to drive the real app and prove behavior: launch it, exercise a feature the way a user would, and capture evidence. This skill generates that as a project-local skill (`.agents/skills/verify-<app>/`) tailored to the repo. You write the generator's output for the next agent, not for a human: it will be read cold, mid-task, by an agent that has never seen the app.
+先从 README、实际启动配置、产品入口和已有操作工具确认应用、目标环境和可用权限。已有同类技能时先读它，避免另起一套。用户没指定位置时，沿用项目技能目录，缺省为 `.agents/skills/verify-<app>/`。用实际应用名替换占位符。
 
-## 1. Interview the repo, not the user
+## 写给第一次接手的人
 
-Answer these from the codebase and only ask the user what you cannot observe:
+在技能目录写入 `SKILL.md`，包含同目录名的 `name` 和按产品、入口及任务区分的 `description`。围绕当前项目写清以下信息。
 
-- **Surface:** what does a user actually touch? A web UI, a CLI/TUI, a desktop app, an API, a mobile app, a library? A repo can have several; pick the primary one and note the rest.
-- **Run:** how does the app start locally? Prefer the repo's own documented dev command (package scripts, Makefile, README quickstart). Note ports, env vars, seed data, auth.
-- **Drive:** how can an agent interact with it programmatically? Existing harnesses first — Playwright/Cypress specs, expect scripts, PTY helpers, curl-able endpoints, a debug port. Only then pick a generic recipe: browser/CDP for web and Electron, a tmux/PTY harness for CLI/TUI, plain HTTP for services.
-- **Observe:** what evidence can be captured? Screenshots, terminal transcripts, response bodies, logs, exit codes, DB state.
-- **Isolate:** can two instances run side by side (ports, data dirs, profiles)? If not, say so in the generated skill: refusing to double-drive a shared instance beats corrupting the user's session.
+- 启动与就绪。使用项目已有命令，列出必要数据、迁移、登录条件及可用信号。区分服务进程存在和用户确实能操作。短命 CLI 可直接运行。
+- 实例识别。给出已有只读入口，辨别版本、端口和数据目录。能隔离就使用独立实例，避免两个操作者驱动同一份可变数据。
+- 用户路径。通过真实菜单、命令、对话选择或公开 API 操作。优先用稳定可见的标签和项目现有工具。编写手册不附带新增测试或内部捷径。
+- 分工与反例。让手册指出独立预期的来源、能推翻预期的输入和可复用的已有测试入口。实现者只运行测试。未参与实现的 Hacker 按风险决定是否保留回归测试，允许零新增。测试结果仅作佐证。
+- 证据与边界。记录输入、操作、观察结果和必要的副作用回读。写明证据位置并去掉敏感信息。涉及发送、删除或付费等操作，明确范围和权限。预览命令先确认实际行为。
+- 清理。只回收本次创建的实例与临时数据，失败也要清理，保留脱敏证据。缺少前提时标明受影响的入口和未验部分。
 
-If the checkout doesn't build or start as-is, fix that first (or report it precisely) before generating; a skill written against a broken base teaches wrong steps. When an irrelevant missing asset blocks startup (a static dir the API never serves, a sample config), the generated skill may create it, clearly marked as verification scaffolding, and remove it in cleanup.
+## 建立功能地图
 
-## 2. Generate the skill
+建立 `features/README.md` 索引和对应的功能页，从高频用户任务开始。每页写清子功能、用户从哪里进入、前置条件、关键操作与可观察结果、可能误判的地方。多个入口分别标注覆盖情况。
 
-Write `.agents/skills/verify-<app>/SKILL.md` with YAML frontmatter (`name: verify-<app>` and a `description` that names the app, the surface, and when to reach for it — without frontmatter the skill never registers) and these sections, each grounded in what the interview actually found (no placeholders left):
+需要版式时看 [Notes 示例](references/feature-map-example/README.md)。示例中的工具和数据只属于 Notes。项目缺少同类工具时写真实可用的手动或对话步骤。不要照搬示例命令。
 
-- **Launch:** the exact command that starts the app for verification, and how to tell it's ready (a log line, a prompt). Launch must reach a usable state from an empty data dir, including any migrations and seed data. Ready means usable, not just that a process answers. A database health check can pass while its init scripts are still running. Include teardown. For a short-lived CLI or TUI there is no server to keep alive: launch means build the binary (or install deps) once, then start each drive in its own isolated PTY or tmux session.
-- **Doctor:** one read-only check that answers "is this instance worth driving?" — process up, right version/build, port owned by us, auth valid. An agent runs this first whenever anything looks off.
-- **Drive:** the harness recipe with real selectors/commands from this repo, not examples. Prefer stable handles (ARIA labels, data attributes, prompt strings, route paths) over coordinates and tab order.
-- **Evidence:** what to capture for a proof and where it goes. State the proof standards: exercise the real user path, not internal setters or test-only endpoints; capture the action and the resulting state, not just the final screen; verify side effects (files written, rows inserted, messages sent) alongside what's visible; mocks only where a production boundary already isolates the external system. When the safe path is a dry-run or test mode, verify what it actually skips by observing (files, network, git refs) rather than trusting its name: some dry-runs still touch the network or open a browser.
-- **Cleanup:** how to tear down instances the run created. Never kill by process name; kill what you started. Cleanup removes instances and scratch state, never the evidence: proof artifacts survive the teardown, in a location the skill names.
-- **Helpers:** any script the skill ships is executable and its invocation is shown in the skill body. A helper the reader has to reverse-engineer is not a helper.
+## 从真实入口交付
 
-## 3. Seed the feature map
-
-Create `.agents/skills/verify-<app>/features/README.md` plus one file per user-facing feature you can identify (aim for the top 3-5 to start, from routes, commands, menus, or docs). Follow the shape in [`references/feature-map-example/`](references/feature-map-example/), with a README index and one file per feature. Each file answers, from the user's point of view: what the feature is, how to reach it, how to drive it with the harness, and what observable end state proves it works. The four H2s are `Sub-features`, `How to get to it (user POV)`, `Driving it with <harness>`, and `Gotchas`. If the seed data lacks a precondition that a journey needs, the journey reports a failure and the reason goes in that feature's `Gotchas`. Never weaken the journey to make it pass. The map is the repo's maintained verification source; a proof that drives one convenient entry point is incomplete when the map lists others.
-
-## 4. Prove the generated skill before handing it over
-
-Run its own instructions end to end once: launch, doctor, drive ONE mapped feature (one is enough; the map exists so later runs can cover the rest), capture evidence, clean up. After cleanup, confirm the evidence still exists at the named location — a cleanup that eats the proof fails this step. Fix what fails, and run the generated cleanup after every failed iteration too, so broken attempts don't strand processes and ports. A generated skill that was never executed is a draft, not a deliverable. If you proved it in a stand-in for the real target (a container in place of a fresh VM, a local stack in place of a remote one), list every setup step the stand-in did that the target will not. Those steps stay unverified until a run on the real target covers them.
-
-## 5. Offer the maintenance loop
-
-Point the user at `/maintain-verification-skill` for keeping the map honest as the app changes. Suggest a cadence only if they ask.
+作者可按手册走通一条路径并修正说明。正式验收由未参与编写者在能识别新技能的对话里显式选中它，完成一项用户操作和一个反例，核对结果与清理后的证据。报告覆盖范围和未满足的前提。无法启动时保留已核实内容，标明草案，未经授权不修改产品或环境。

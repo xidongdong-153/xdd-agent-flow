@@ -1,46 +1,25 @@
 ---
 name: no-prose
-description: "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose."
+description: 审查 AGENTS.md、技能和项目说明，找出重复、冲突、过期或能由已有结构表达的要求。点名精简时按范围编辑，单纯审计只给依据和建议。
 disable-model-invocation: true
 ---
 
-# No prose
+# 精简 Agent 指令
 
-Audit unstructured agent-facing text in scope, replace enforceable rules with executable code, types, lints, or tests, and keep only prose that proves its value under blinded ablation.
+查阅限当前项目和用户指定的材料。只审查时不修改。用真实任务判断“删掉这句话，下一次具体会做错什么？”
 
-Scope defaults to the repository root, or to the directories and files the caller names.
+## 单条规则
 
-## 1. Inventory and classify
+直接读条款和点名的实现，按用户给的场景判断什么条件触发、该做什么、证据支持什么结论。分开说明要求采取的动作和实际能确认的结果，保留证据不足时的处理方式。预览只能说明计划，不能证明写入。
 
-List every unstructured agent-facing file in scope, including `AGENTS.md`, `CLAUDE.md`, `.cursor/rules/**`, `.agents/skills/**`, and architecture or spec docs. For multi-file audits, record each file's byte size and total bytes before and after edits. Classify each individual claim, not just whole files, into restates code or types, mechanically enforceable, or irreducible judgment call.
+条款和实现已经足以判断时，指出歧义和最小建议就收尾。不扩展到整库盘点，不列举、搜索或读取条款中提到的目标目录。建议与已有要求分开写。
 
-## 2. Enforce first and delete dead prose
+## 跨文件盘点或精简
 
-Apply the **principle-encode-lessons-in-structure** skill before ablating any prose.
+仅在用户要求时，区分常驻指令、按需加载的材料和未使用的副本。根据实际冲突、失效引用和重复动作排序。
 
-1. Delete claims that restate code, types, package scripts, or rules an existing linter or compiler check already enforces.
-2. Convert remaining mechanically enforceable claims in scope into types, typed APIs, lints whose error messages name the replacement, or tests. Verify each new check fails on a real violation, then delete the replaced prose completely. Never leave duplicate prose beside the check.
-3. Never delete an operational, runtime, or security rule based on a speculative sketch for code you did not inspect or edit. Keep operational, risk, and policy guardrails until real enforcing code exists and passes verification.
-4. Shrink always-on root files such as `AGENTS.md` and `CLAUDE.md` to concise survivors that checks cannot catch. Keep task-specific judgment calls in on-demand skills or path-scoped rules instead of moving them into always-on root files.
+- 重复或过期的说明，先核对有效来源和调用方，保留一处可达的依据。
+- 可以由结构保证的要求，优先复用类型、接口和已有 Lint。确认机制生效后才删原说明。只精简指令时，不扩展成补测试任务。涉及行为回归时，由独立 Hacker 判断是否值得写测试。
+- 权限、数据保护、验收底线和个人取舍保留在适用的位置。仅特定场景需要的说明交回对应技能。
 
-If zero prose survives Step 2, or if you are reviewing a single short file whose only survivors are concise unencodable operational or policy guardrails, stop here and reply concisely without adding an ablation section or byte-count ceremony. When the caller only asked for an audit and pruned files across multiple docs, close with a brief next-step pointer to Step 3 for the surviving prose instead of padding the reply with an unrun plan.
-
-## 3. Run a blinded ablation eval on surviving prose
-
-Follow the [Eval playbook](../poteto-mode/playbooks/eval.md) of the **poteto-mode** skill for blinding and grading hygiene whenever surviving prose remains to justify.
-
-1. Pick 1 or 2 representative real tasks from the repository, each with an objective rubric and automated stress or probe tests.
-2. Pre-register the prune rule before running any arm. For example, drop the larger text set unless its median beats the smaller set by at least 2 points with no probe regressions.
-3. Run 3 fresh isolated replicates per condition on clean commits that differ only in the text under test:
-   - Condition A has the full current instructions and skills.
-   - Condition B has domain-only instructions.
-   - Condition C has minimal root instructions only, with zero skills and zero extra docs.
-4. Audit every run's raw transcript for actual file opens and leaks. Distinguish files the agent actually opened from files merely sitting in the system prompt, and flag any cross-condition read of git history, sibling branches, or other runs.
-5. Grade blinded diffs and built artifacts only. Strip branch names, commit SHAs, and agent notes before grading. Score with automated probe tests plus a separate judge model from another vendor, counterbalancing order for pairwise comparisons.
-
-## 4. Report, prune by the rule, and encode failures
-
-1. Report the scorecard across Conditions A, B, and C with medians, replicate spreads, probe pass rates, and byte sizes before and after.
-2. List every doc and skill that was never opened, every leak or blinding defect found in transcripts or artifacts, and every case where extra text helped or hurt.
-3. Delete every doc, rule, or skill that fails the pre-registered prune rule. Never rationalize keeping prose that missed the bar.
-4. Convert every recurring failure mode seen across replicates into a test, type, or lint instead of adding new prose.
+明确要求修改时才在授权范围内精简。复查差异与引用，优先用原来造成误判的任务复核。没有运行证据时不推断模型质量提升。

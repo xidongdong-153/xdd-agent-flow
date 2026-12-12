@@ -1,6 +1,6 @@
 # PR workflow
 
-Use this reference after the user explicitly asks for PR visualization, or accepts the optional offer. Every command runs through the companion wrapper; it delegates unchanged to the core Skill's `archify pr` commands. The code is the authority; the diagrams show what changed, where, and with what neighbours. They never grade the change.
+Use this reference for a requested Archify pack when the core is available. Run commands through the companion wrapper. Explain the change with evidence from the pinned revisions. Local delivery ends at the reviewed build. Only run the attach steps for a destination the user has explicitly authorized.
 
 ## 1. Read the real change
 
@@ -12,7 +12,7 @@ node <archify-pr-root>/bin/archify-pr.mjs pr preflight --repo-root <repo> --base
 
 Preflight resolves the merge-base and head, counts changed files and lines, classifies paths, and returns `materiality` and `policy`. Omit `--init` for a read-only check. With `--init`, fill in the generated manifest’s title and views before building. An existing manifest is preserved. Inspect the changed hunks with `git diff --find-renames <baseSha> <headSha>`.
 
-On GitHub, use `policy.target` as the value of attach’s `--target`. A standalone rule such as `[archify pr: ask, target=comment]` in the repository root’s `AGENTS.md` or `CONTRIBUTING.md` sets the team preference. Preflight gives priority to explicit `--mode` and `--target`, then personal rules, then repository rules, then `ask` and `body`. Only a personal rule or explicit request can enable proactive attachment.
+On GitHub, use `policy.target` as the value of attach’s `--target`. A standalone rule such as `[archify pr: ask, target=comment]` in the repository root’s `AGENTS.md` or `CONTRIBUTING.md` sets the team preference. Preflight gives priority to explicit `--mode` and `--target`, then personal rules, then repository rules, then `ask` and `body`. Treat policy as a formatting and destination preference only. Obtain authorization from the request before publishing.
 
 ### Personal rule discovery
 
@@ -20,8 +20,7 @@ Explicit `--global-rules <path>` selects one personal file. Otherwise preflight 
 
 Host detection uses Codex, Claude Code, Cursor or Devin process markers; `ARCHIFY_AGENT=codex|claude|cursor|devin` selects the host explicitly. A matching host rule wins over other agents’ preferences. If its file has no directive, or no host is identified, preflight checks the other locations and gives `on-demand` priority. Other fallback rules resolve to `ask`. Among rules for the resulting mode (`on-demand` when present, otherwise `ask`), one shared explicit target is retained; different explicit targets use `body` with source `global-conflict`. Rules without a target inherit the repository target when none of the selected rules specifies one. Fallback discovery never enables `proactive`. Only the selected host’s personal rule, an explicit personal path, or `--mode proactive` can do that. Files inside the repository, including symlink targets, retain the repository’s `ask` cap.
 
-Rules must be standalone lines outside Markdown code examples and HTML comments. Each CLI policy field overrides its corresponding personal or repository field. Small schema and migration changes remain materiality candidates even when fewer than 40 lines change; inspect the code before offering.
-
+Rules must be standalone lines outside Markdown code examples and HTML comments. Each CLI policy field overrides its corresponding personal or repository field. Small schema and migration changes can still affect the diagram. Inspect the actual code even when fewer than 40 lines change.
 
 ## 2. Slice by dependency
 
@@ -71,6 +70,8 @@ For complex or cross-layer PRs, author root-level `story` in `pr-pack.json` to c
 
 ## 6. Command loop
 
+Choose only the commands required for the requested output. For local delivery, omit both attach commands. For authorized publication, review the dry run before writing and verify the result afterward.
+
 ```sh
 # each view: validate, deliver, check and browser-check one change-marked candidate
 node <archify-pr-root>/bin/archify-pr.mjs finalize <type> <view.json> <view.html> --repo-root <repo> --quality showcase --json
@@ -113,7 +114,7 @@ When only the default target applies and the PR already has a written descriptio
 Rerun the same command after fixing the cause:
 
 - `pr-pack/invalid-source-anchor` — choose a changed file and check the one-based line against the pinned Git blob. Put `path` and `line` on a change row or story step for a head-side link. Use `baseLine` for a deletion and `basePath` on a renamed change row for its old path. Select a line visible in the PR diff. GitHub can fold unchanged context or large files even when the cited line exists. GitHub builds include links in the table and below the story; other platforms show the location as text.
-- `pr-attach/head-sha-outdated` — compare the receipt head with the online PR head, push or fetch as appropriate, and rebuild at the intended commit. Use `--allow-stale` only when deliberately attaching an older pack.
+- `pr-attach/head-sha-outdated` — compare the receipt head with the online PR head and rebuild at the intended commit. Do not push a branch to resolve a mismatch. Use `--allow-stale` only when deliberately attaching an older pack.
 - `repository-evidence/*` — the cited path or line is wrong at the pinned revision. A removed element is checked at `meta.repository.base_revision` (the merge-base), everything else at `revision`; `build` fills both from the verified SHAs. Fix the citation, never the mark.
 - `pr-pack/base-sha-not-merge-base`, `pr-pack/head-sha-mismatch`, `pr-pack/view-revision-mismatch` — re-read step 1; the manifest or a view pins a different commit.
 - `pr-pack/unknown-change-view` — a `changes[].view` names an undeclared view id.
@@ -125,4 +126,4 @@ Rerun the same command after fixing the cause:
 
 ## 8. Wrap up
 
-Report the attached `user-attachments` URLs, the view titles and any objective counts. Do not add a severity or mergeability judgment, and do not claim visual quality you have not checked.
+Report the local outputs and view titles. Include attachment URLs only after confirming publication. Do not add a severity or mergeability judgment, and do not claim visual quality you have not checked.

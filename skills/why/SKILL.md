@@ -1,9 +1,11 @@
 ---
 name: why
-description: "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior."
+description: 根据提交、评审、决策记录追查设计动机、阈值来源、历史取舍或回归原因。适合点名询问当初为什么这样做。
 disable-model-invocation: true
 ---
 
-# Why
+# 当初为什么这样做
 
-Answer from the record, not the code: read the commits and PR discussions that introduced the target and each later change, and other sources if the trail is thin. Cite what the authors wrote, mark your own inferences as inferences, and say what the record does not answer.
+锁定用户指的行为或决定，沿首次引入、后续调整和撤销记录追溯。优先看提交正文、相关 PR 讨论、设计记录和原始数据。必要时用文件历史或变更搜索追过重命名。只有本地历史时，先回答能查到的部分。
+
+把有原话或数据支持的动机与自己的推断分开，附可复查的提交、链接或位置。现有实现能证明当前机制，不能单独证明当时的理由。记录缺失或互相矛盾时，列出仍未回答的关键问题。若用户同时问现在如何工作，再沿现有入口解释关键分支。

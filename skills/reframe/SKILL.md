@@ -1,16 +1,15 @@
 ---
 name: reframe
-description: "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe."
+description: 从用户的原话、界面或代码中找出能改变设计选择的专业术语，辨析近义概念并重写需求。适合知道想要的体验、说不准它叫什么时点名使用。
 disable-model-invocation: true
 ---
 
-Teach the operator the expert words for what they are building. Start from their own files, code and description, not a summary.
+# 找到准确的说法
 
-If their description could name more than one problem, first list the two or three problems it could be, each with the one term that names it and the sign that would tell it apart from the others. Then teach the words for the most likely one and say why you picked it.
+从用户的原话和指定的一手材料出发，保留用户想要的体验。一个描述可能对应多种问题时，先列出最可能的两三种解释、各自的术语和区分信号，说明暂按哪一种理解。
 
-1. Give 8 to 12 terms, ranked by how much each would change what gets built. For each, give the word and its meaning in one plain sentence, the part of their description it names, one real project, paper or system that uses it that way, with a link, and what it lets them ask an agent for.
-2. Pick 2 or 3 neighboring fields that solved the same shape of problem under other names. For each, say what carries over, where the analogy breaks, and which terms come back.
-3. Name what they didn't mention but should care about.
-4. Rewrite their description with the new words.
+优先讲会改变实现或验收方式的词。用一句白话解释原词，指出它对应用户描述的哪一部分，以及用它能向 Agent 提出什么更精确的要求。只问一个概念就直接回答，别凑数。
 
-Open every link and confirm it uses the term that way. Cut any citation you can't confirm. No padding.
+需要系统扩充词汇时，可展开到 8–12 个核心术语，从相邻领域借用有帮助的概念，说明类比的适用边界。引用真实项目、论文或文档时，打开原文核对用法，去掉无法核实的引用。
+
+最后用用户的口吻重写需求，把补充建议与已有要求分开。只做表述和概念澄清，除非用户另有要求，不启动实现。
