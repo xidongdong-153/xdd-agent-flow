@@ -62,7 +62,7 @@ Pi meme 复用 Pi 的技能目录，单独指定 `--only pi-meme` 只更新规�
 
 ## 仓库技能清单
 
-[skills/](skills/) 共 21 个技能。下表中来自 `pstack` 的 11 个技能均已本地化，加上 `archify-pr` 共 12 个默认手动选择。其余 9 个按任务描述自动发现。手动策略在 `SKILL.md` 和 Codex 的 `agents/openai.yaml` 中声明，实际效果取决于宿主支持和用户设置。
+[skills/](skills/) 共 22 个技能。下表中来自 `pstack` 的 11 个技能均已本地化，加上 `archify-pr`、`guided-learning` 共 13 个默认手动选择。其余 9 个按任务描述自动发现。手动策略在 `SKILL.md` 和 Codex 的 `agents/openai.yaml` 中声明，实际效果取决于宿主支持和用户设置。
 
 ### 验证基建与 CLI 操控
 
@@ -95,6 +95,7 @@ Pi meme 复用 Pi 的技能目录，单独指定 `--only pi-meme` 只更新规�
 | [archify-pr](skills/archify-pr/SKILL.md) | 点名为分支或 PR/MR 变化绘图。原生图包依赖 Archify 核心，缺少核心时根据真实差异给出内联图解。 | Archify PR |
 | [excalidraw-draw](skills/excalidraw-draw/SKILL.md) | 使用本地 `@excalidraw/cli` 绘制手绘风格架构图、思维导图与学习讲解图，默认暗色（支持切换浅色）、支持中文小赖手写体并执行 `check` 自检闭环。 | 自维护 |
 | [herdr](skills/herdr/SKILL.md) | 在 `HERDR_ENV=1` 环境下通过 `herdr` CLI 检视与操控终端多路复用器的工作区、标签页与窗格。 | Herdr |
+| [guided-learning](skills/guided-learning/SKILL.md) | 跨宿主通用的建构主义导师（Guided Learning）模式：只读诊断、不直接给答案或代劳修改，支持表格/Mermaid/ASCII 图解与按需退出。 | 改编自 Gemini Guided Learning |
 
 ### 前端与鉴权技术栈
 
